@@ -40,5 +40,12 @@ for N in "$@"; do
     zip -r9DX ../"$T" . -x mimetype
     #echo "Trying advzip..."; advzip -z -4 ../"$T" $(zipinfo -1 ../"$T"|grep -v '^mimetype$'|grep -v /$) || echo "advzip failed but epub should still be OK" # test run at -3: 1.6% saving for 1min/15M; -4: 1.9% saving for 7min/15M
     cd .. && rm -rf "$T-unpacked"
-    mv "$T" "$N" ; du -h "$N"
+    # Ensure resulting filename is safe
+    # Characters rejected by FAT32 and Nook's YAFFS2 filesystem: "*:<>?\|/ (of which / is our directory separator)
+    # Characters that result in "can't open book": #%
+    # Characters that result in name truncated: &
+    rm "$N"
+    D="${N%/*}";F=$(printf '%s' "${N##*/}"|tr -d '"*:<>?\|#%&')
+    if [ "$D" = "$N" ]; then R="$F"; else R="$D/$F"; fi
+    mv "$T" "$R" ; du -h "$R"
 done
